@@ -64,12 +64,14 @@ train_data = train_data.repeat().shuffle(5000).batch(batch_size).prefetch(1)
 
 # %%
 # Create some wrappers for simplicity.
+@tf.function
 def conv2d(x, W, b, strides=1):
     # Conv2D wrapper, with bias and relu activation.
     x = tf.nn.conv2d(x, W, strides=[1, strides, strides, 1], padding='SAME')
     x = tf.nn.bias_add(x, b)
     return tf.nn.relu(x)
 
+@tf.function
 def maxpool2d(x, k=2):
     # MaxPool2D wrapper.
     return tf.nn.max_pool(x, ksize=[1, k, k, 1], strides=[1, k, k, 1], padding='SAME')
@@ -100,6 +102,7 @@ biases = {
 
 # %%
 # Create model
+@tf.function(reduce_retracing=True)
 def conv_net(x):
     
     # Input shape: [-1, 28, 28, 1]. A batch of 28x28x1 (grayscale) images.
@@ -132,6 +135,7 @@ def conv_net(x):
 
 # %%
 # Cross-Entropy loss function.
+@tf.function(reduce_retracing=True)
 def cross_entropy(y_pred, y_true):
     # Encode label to a one hot vector.
     y_true = tf.one_hot(y_true, depth=num_classes)
@@ -141,6 +145,7 @@ def cross_entropy(y_pred, y_true):
     return tf.reduce_mean(-tf.reduce_sum(y_true * tf.math.log(y_pred)))
 
 # Accuracy metric.
+@tf.function(reduce_retracing=True)
 def accuracy(y_pred, y_true):
     # Predicted class is the index of highest score in prediction vector (i.e. argmax).
     correct_prediction = tf.equal(tf.argmax(y_pred, 1), tf.cast(y_true, tf.int64))
@@ -151,6 +156,7 @@ optimizer = tf.optimizers.Adam(learning_rate)
 
 # %%
 # Optimization process. 
+@tf.function(reduce_retracing=True)
 def run_optimization(x, y):
     # Wrap computation inside a GradientTape for automatic differentiation.
     with tf.GradientTape() as g:
